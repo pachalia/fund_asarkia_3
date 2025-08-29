@@ -1,0 +1,2 @@
+schema: https://andreypachalia.ru/api
+documents: '**/*.graphql'

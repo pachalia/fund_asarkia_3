@@ -1,0 +1,55 @@
+version: '3.9'
+
+services:
+  db:
+    container_name: asarkia-postgres
+    image: postgres:14.2-alpine
+    environment:
+      - POSTGRES_USER=${TYPEORM_USERNAME}
+      - POSTGRES_PASSWORD=${TYPEORM_PASSWORD}
+      - POSTGRES_DB=${TYPEORM_DATABASE}
+    volumes:
+      - ./.pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    ports:
+      - '5432:5432'   
+    
+  backend:
+    container_name: asarkia-server
+    build:
+      context: ./server
+    command: npm run start:prod
+    depends_on:
+      - db
+    restart: unless-stopped
+    volumes:
+      - ./.static:/app/dist/src/static
+   
+
+  frontend:
+    container_name: asarkia-front-ssr
+    build:
+      context: ./client   
+    restart: unless-stopped
+    volumes:
+      - ./.static:/app/public/static
+    depends_on:
+      - db
+      - backend  
+  nginx:
+    image: pachalia/nginx:1.27.2
+    container_name: web-server
+    volumes: 
+      - ./nginx/certificate:/etc/nginx/certificate 
+      - ./nginx:/etc/nginx/conf.d
+      - ./nginxlogs:/var/log/nginx     
+      - ./admin-panel:/var/www/andreypachalia.ru/admin      
+      - ./.static:/var/www/andreypachalia.ru/static     
+    ports:
+      - '80:80'
+      - '443:443/tcp'
+      - '443:443/udp'
+    restart: unless-stopped
+    depends_on:
+      - frontend
+  
